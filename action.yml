@@ -1,6 +1,6 @@
 name: healthcare-api-quality-gate
 description: Runs the quality gate steps (or the aggregation) on a project that has a Postman project (spec, collection).
-author: healthcare-org-app platform team
+author: healthcare-org platform team
 
 inputs:
   mode:

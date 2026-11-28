@@ -1,6 +1,6 @@
 # Adopting the gate
 
-For a healthcare-org-app service: add the workflow below (section 4) to the service repository, add the `POSTMAN_API_KEY` secret, and make the `gate / quality-gate` check required. The gate only reads the service's Postman project, so nothing in the service code changes. Questions go to the platform team, which owns this repository.
+For a healthcare-org service: add the workflow below (section 4) to the service repository, add the `POSTMAN_API_KEY` secret, and make the `gate / quality-gate` check required. The gate only reads the service's Postman project, so nothing in the service code changes. Questions go to the platform team, which owns this repository.
 
 ## 1. Have a Postman project
 
@@ -93,7 +93,7 @@ It is off by default, and ignored (the report says so) when there is no comparab
 
 Sometimes a lint finding is correct and still intended (for example a trailing slash that is the real route a consumer calls). A person can accept it in `contract-lint.exceptions`. Each entry needs `path` (exact match on the violation's `path` in `postman spec lint -o json`), `issue` (a case-insensitive substring of its `issue` text) and a non-empty `reason`; anything else is a configuration error (exit 2).
 
-- Real example: `healthcare-org-app/healthcare-appointments` accepts one finding (the trailing slash of `/api/appointments/`, the route its consumers call); its gate passes with rating A and the report says "PASSED with 1 accepted lint exception".
+- Real example: `Postman-Devrel/healthcare-appointments` accepts one finding (the trailing slash of `/api/appointments/`, the route its consumers call); its gate passes with rating A and the report says "PASSED with 1 accepted lint exception".
 - A matched finding leaves the score and the blockers, but stays in the report: `report.md` has a collapsed "Accepted exceptions (human decisions)" block with a table (finding, path, reason), `report.json` has `steps[].accepted_exceptions` (count), and the headline says so (for example "PASSED with 1 accepted lint exception").
 - An exception that matches nothing is stale: contract-lint is at best `warn` and the feedback asks to remove it. (Not checked on a degraded run, where governance rules were skipped.)
 - Exceptions apply to contract-lint only. Warnings can be accepted too.
@@ -105,7 +105,7 @@ Sometimes a lint finding is correct and still intended (for example a trailing s
 |----------|-----|
 | `POSTMAN_API_KEY` | Logs in to Postman (governance lint, YAML run report, Context Graph). Only through the environment, never printed. Without it: syntax-only lint, and `impact` is `not_available`. |
 | `GATE_BASE_REF` | Base ref for the breaking-change comparison and for the quality delta. Default: the remote default branch (`origin/HEAD`, else `origin/main`, `origin/master`). The comparison uses the merge base. |
-| `PQG_RUNNER_COMMAND` | Overrides the runner command quoted in hints (default `npx github:healthcare-org-app/healthcare-api-quality-gate#v1`). |
+| `PQG_RUNNER_COMMAND` | Overrides the runner command quoted in hints (default `npx github:Postman-Devrel/healthcare-api-quality-gate#v1`). |
 
 ## 4. GitHub Actions
 
@@ -119,7 +119,7 @@ on:
   workflow_dispatch:
 jobs:
   gate:
-    uses: healthcare-org-app/healthcare-api-quality-gate/.github/workflows/gate.yml@v1
+    uses: Postman-Devrel/healthcare-api-quality-gate/.github/workflows/gate.yml@v1
     with:
       extra-paths: 'src/|openapi/'    # optional: more files that make the gate relevant
     secrets:
@@ -134,20 +134,20 @@ Add the repository secret `POSTMAN_API_KEY` (Settings, Secrets and variables, Ac
 
 ## Developers: no agent to set up
 
-Adopting the gate needs no per-repo coding agent and no agent file in the service. The loop (branch, push, read the verdict, fix, at most 3 rounds) is run by the developer's own Claude Code session: install the Postman plugin and the platform plugin (`/plugin marketplace add healthcare-org-app/healthcare-api-quality-gate`, then `/plugin install healthcare-api-quality-gate@healthcare-api-quality-gate`) and ask it to follow the `gate-loop` skill when you change the API. The Postman plugin routes the contract, collection and mock work to `postman:api-engineer`; `gate-verdict` is the only other agent, a read-only reviewer. The loop keeps your change (a breaking rename becomes "old field deprecated, new field next to it") and, when no compatible fix exists, converts the PR to draft with a comment listing the options instead of undoing the work.
+Adopting the gate needs no per-repo coding agent and no agent file in the service. The loop (branch, push, read the verdict, fix, at most 3 rounds) is run by the developer's own Claude Code session: install the Postman plugin and the platform plugin (`/plugin marketplace add Postman-Devrel/healthcare-api-quality-gate`, then `/plugin install healthcare-api-quality-gate@healthcare-api-quality-gate`) and ask it to follow the `gate-loop` skill when you change the API. The Postman plugin routes the contract, collection and mock work to `postman:api-engineer`; `gate-verdict` is the only other agent, a read-only reviewer. The loop keeps your change (a breaking rename becomes "old field deprecated, new field next to it") and, when no compatible fix exists, converts the PR to draft with a comment listing the options instead of undoing the work.
 
 ## 5. Locally
 
 ```sh
-npx github:healthcare-org-app/healthcare-api-quality-gate#v1 run
+npx github:Postman-Devrel/healthcare-api-quality-gate#v1 run
 ```
 
 Needs Node 22+ and the `postman` CLI (1.76.0) on the PATH; `postman login` for the full verdict. Nothing else: no build, no running server. Run it from the folder that holds `.postman/`. Results land in `gate-results/` (add it to `.gitignore`). The report also compares your branch with the merge-base of the default branch; `--no-baseline` skips that.
 
 Services that adopt it (see the table in the README):
 
-- [`healthcare-org-app/healthcare-appointments`](https://github.com/healthcare-org-app/healthcare-appointments): the reference consumer, a Python/Flask service known by the Postman Context Graph. It calls `gate.yml@v1` in CI and carries one accepted lint exception (see section on lint exceptions above).
-- [`healthcare-org-app/healthcare-patients`](https://github.com/healthcare-org-app/healthcare-patients): adoption in progress.
+- [`Postman-Devrel/healthcare-appointments`](https://github.com/Postman-Devrel/healthcare-appointments): the reference consumer, a Python/Flask service known by the Postman Context Graph. It calls `gate.yml@v1` in CI and carries one accepted lint exception (see section on lint exceptions above).
+- [`Postman-Devrel/healthcare-patients`](https://github.com/Postman-Devrel/healthcare-patients): adoption in progress.
 - `examples/spec-only/`: no code at all, run in CI through `gate.yml` by `self-test`.
 
 ## Not covered
