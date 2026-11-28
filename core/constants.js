@@ -5,7 +5,7 @@ const pkg = require('../package.json');
 // How a project invokes the runner. Hints and docs cite this ONE constant.
 // Distributed from Git first: `#v1` is the moving major tag of the repository.
 // Override with PQG_RUNNER_COMMAND (e.g. for a fork or a local checkout).
-const DEFAULT_RUNNER_COMMAND = 'npx github:healthcare-org-app/healthcare-api-quality-gate#v1';
+const DEFAULT_RUNNER_COMMAND = 'npx github:Postman-Devrel/healthcare-api-quality-gate#v1';
 const RUNNER_COMMAND = process.env.PQG_RUNNER_COMMAND || DEFAULT_RUNNER_COMMAND;
 
 module.exports = {

@@ -1,17 +1,17 @@
 # healthcare-api-quality-gate
 
-The API quality gate of the healthcare-org-app platform. Each service (about 105 across the org) calls it from its own GitHub CI. It scores the service's API contract, checks it against the consumers' collection, and flags breaking changes for known consumers. It runs in CI, outside the coding agent, so an agent cannot skip it.
+The API quality gate of the healthcare-org platform. Each service (about 105 across the org) calls it from its own GitHub CI. It scores the service's API contract, checks it against the consumers' collection, and flags breaking changes for known consumers. It runs in CI, outside the coding agent, so an agent cannot skip it.
 
 It reads only the service's Postman project (spec, collection, workspace): never the application code or its language. It is built on the Postman CLI (lint, mock, collection run, AI readiness, skills check), the Postman plugin skills committed in each service, and the Postman Context Graph for the list of known consumers.
 
-Owner: healthcare-org-app platform team. Status: 0.6.4, distributed from this repository (no npm publish). Node 22, one runtime dependency (`yaml`), Postman CLI 1.76.0.
+Owner: healthcare-org platform team. Status: 0.6.5, distributed from this repository (no npm publish). Node 22, one runtime dependency (`yaml`), Postman CLI 1.76.0.
 
 ## Services using it
 
 | Repository | Service | Status |
 |------------|---------|--------|
-| [`healthcare-appointments`](https://github.com/healthcare-org-app/healthcare-appointments) | appointments-service | In CI; one accepted lint exception |
-| [`healthcare-patients`](https://github.com/healthcare-org-app/healthcare-patients) | patients-service | Adoption in progress |
+| [`healthcare-appointments`](https://github.com/Postman-Devrel/healthcare-appointments) | appointments-service | In CI; one accepted lint exception |
+| [`healthcare-patients`](https://github.com/Postman-Devrel/healthcare-patients) | patients-service | Adoption in progress |
 
 To adopt it in a service, see [docs/adoption.md](docs/adoption.md).
 
@@ -54,16 +54,16 @@ Whether the **code** conforms to the contract. That is the consuming project's o
 Requirements: Node 22. The runner is distributed from Git (no npm publish):
 
 ```sh
-npx github:healthcare-org-app/healthcare-api-quality-gate#v1 run                 # every step, then the verdict
-npx github:healthcare-org-app/healthcare-api-quality-gate#v1 run contract-lint   # one step
-npx github:healthcare-org-app/healthcare-api-quality-gate#v1 aggregate           # verdict from the step results
+npx github:Postman-Devrel/healthcare-api-quality-gate#v1 run                 # every step, then the verdict
+npx github:Postman-Devrel/healthcare-api-quality-gate#v1 run contract-lint   # one step
+npx github:Postman-Devrel/healthcare-api-quality-gate#v1 aggregate           # verdict from the step results
 ```
 
 Options: `--config <file>`, `--results-dir <dir>` (default `gate-results/`), `--no-exit-code`, `--no-baseline` (`run` only: skip the quality delta). Exit codes: 0 passed, 1 gate failed, 2 configuration error. The runner calls the `postman` CLI, which must be installed (pinned version: `postmanCli` in `package.json`).
 
 Config reference (`quality-gate.yml`, all optional): `spec`, `collection`, `impact.api`, `steps`, `weights`, `rating`, `pass_rating`, `ai_readiness`, `blockers`, `required_steps`, `no_regression`, and `contract-lint.exceptions`: a list of `{ path, issue, reason }` that accepts one lint finding on purpose (exact `path`, case-insensitive `issue` substring, mandatory `reason`). Accepted findings leave the score and the blockers but stay visible in the report. They are human decisions: agents never add them. Details in [docs/adoption.md](docs/adoption.md).
 
-Reference consumer: [`healthcare-org-app/healthcare-appointments`](https://github.com/healthcare-org-app/healthcare-appointments) (a Python/Flask service) runs this gate in CI and carries one accepted lint exception.
+Reference consumer: [`Postman-Devrel/healthcare-appointments`](https://github.com/Postman-Devrel/healthcare-appointments) (a Python/Flask service) runs this gate in CI and carries one accepted lint exception.
 
 Inputs are discovered from `.postman/resources.yaml` (`cloudResources.specs` and `cloudResources.collections`). Nothing to configure for a standard Postman project. See [docs/adoption.md](docs/adoption.md) for the config file, the GitHub workflow and the secrets, and [docs/architecture.md](docs/architecture.md) for the design.
 
@@ -91,14 +91,14 @@ Tests: `npm test` (no network). `npm run test:cli` also calls the real Postman C
 The `plugin/` folder is a Claude Code plugin and this repository is its marketplace (`.claude-plugin/marketplace.json`). In a project that uses the gate, in a Claude Code session:
 
 ```
-/plugin marketplace add healthcare-org-app/healthcare-api-quality-gate
+/plugin marketplace add Postman-Devrel/healthcare-api-quality-gate
 /plugin install healthcare-api-quality-gate@healthcare-api-quality-gate
 ```
 
 It ships two things:
 
 - **`gate-verdict` agent** (read-only): given a branch and the exact commit SHA (and the intent of the change), it finds the `quality-gate` run for that commit (workflow name configurable; the repository comes from `git remote get-url origin`), waits for it, downloads the `gate-report` artifact into `gate-results/ci-<run id>/` and reads it with the Read tool (every command is a simple one, with no shell variables, `$(...)` or chains, so headless mode and the permission checker accept it), checks `schema_version` and returns `PASSED`, `FAILED`, `SKIPPED` or `NEEDS_DECISION` with the quality delta against the base, the change risk and a numbered fixes brief. For a breaking rename it recommends the compatible fix (old field kept and `deprecated`, new field added next to it), never a revert. `not_available` and degraded steps are listed as gaps, never as a pass.
-- **`gate-loop` skill**: the loop protocol, run by **your own Claude Code session**: no per-repo coding agent. It restates the intent to preserve (PR title and body) every round; after every push, and on every failing `quality-gate` CI event, `gate-verdict` is called with the branch and SHA; the session applies the brief and pushes to the same branch, loading the Postman plugin's `postman:api-engineer` skill before touching the contract, collection or mock (no ad-hoc scripts on collection YAML). It states the intent in the PR body when it opens a PR, and never moves or renames the spec, `service.yaml`, the code directory or the repo and service names. It never reverts or waters down the change to get a green gate, never edits the gate, never merges or pushes to the default branch unasked. It stops on PASSED, after 3 rounds, or on `NEEDS_DECISION` (the only way to pass would break a consumer, undo the change or needs a human decision): the PR is converted to draft, one comment lists the blocker and the options. The final report gives rounds, rating, score and quality delta per round, what changed, the PR link and the gaps. Local check before pushing: `npx github:healthcare-org-app/healthcare-api-quality-gate#v1 run`.
+- **`gate-loop` skill**: the loop protocol, run by **your own Claude Code session**: no per-repo coding agent. It restates the intent to preserve (PR title and body) every round; after every push, and on every failing `quality-gate` CI event, `gate-verdict` is called with the branch and SHA; the session applies the brief and pushes to the same branch, loading the Postman plugin's `postman:api-engineer` skill before touching the contract, collection or mock (no ad-hoc scripts on collection YAML). It states the intent in the PR body when it opens a PR, and never moves or renames the spec, `service.yaml`, the code directory or the repo and service names. It never reverts or waters down the change to get a green gate, never edits the gate, never merges or pushes to the default branch unasked. It stops on PASSED, after 3 rounds, or on `NEEDS_DECISION` (the only way to pass would break a consumer, undo the change or needs a human decision): the PR is converted to draft, one comment lists the blocker and the options. The final report gives rounds, rating, score and quality delta per round, what changed, the PR link and the gaps. Local check before pushing: `npx github:Postman-Devrel/healthcare-api-quality-gate#v1 run`.
 
 To use it, install the plugin (and the Postman plugin) in your session and say "follow the gate-loop skill" when you change the API. The brief is plain text, so it works with any coder, but nothing needs to be set up in the repository for it.
 

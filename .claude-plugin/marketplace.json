@@ -1,11 +1,11 @@
 {
   "name": "healthcare-api-quality-gate",
-  "owner": { "name": "healthcare-org-app platform team" },
+  "owner": { "name": "healthcare-org platform team" },
   "plugins": [
     {
       "name": "healthcare-api-quality-gate",
       "source": "./plugin",
-      "version": "0.6.4",
+      "version": "0.6.5",
       "license": "Apache-2.0",
       "description": "Gate verdict agent and gate loop skill for Claude Code."
     }
